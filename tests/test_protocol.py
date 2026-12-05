@@ -140,6 +140,20 @@ class WriteTests(unittest.TestCase):
             [Create(uid=DEVICE["uid"], type_name="dcim.device", desired=DEVICE_OBJECT)],
         )
 
+    def test_an_adopted_create_is_reported_adopted(self):
+        class AdoptingAdapter(Adapter):
+            def write(self, schema, ops, state):
+                applied = [
+                    AppliedOp(uid=op.uid, type_name=op.type_name, backend_id=7, adopted=True)
+                    for op in ops
+                ]
+                return ApplyReport(applied=applied)
+
+        op = {"op": "create", "uid": DEVICE["uid"], "type_name": "dcim.device", "desired": DEVICE}
+        resp = call(AdoptingAdapter(), envelope("write", schema={"types": {}}, ops=[op]))
+        entry = {"uid": DEVICE["uid"], "type_name": "dcim.device", "backend_id": 7, "adopted": True}
+        self.assertEqual(resp, {"ok": True, "result": {"applied": [entry]}})
+
     def test_update_op_carries_changes_and_backend_id(self):
         op = {
             "op": "update",
