@@ -273,16 +273,25 @@ class ExternalObject:
 
 @dataclass
 class AppliedOp:
-    """The result of applying one operation, recorded in an ``ApplyReport``."""
+    """The result of applying one operation, recorded in an ``ApplyReport``.
+
+    Set ``adopted`` when a create met an existing object with the same key and
+    the adapter bound that object, with its id as ``backend_id``, instead of
+    creating one. The host reports it, and refuses it under a plan made with
+    ``--no-adopt``. It needs alembic 0.14 or later.
+    """
 
     uid: str
     type_name: str
     backend_id: BackendId | None = None
+    adopted: bool = False
 
     def to_json(self) -> dict:
         out: dict = {"uid": self.uid, "type_name": self.type_name}
         if self.backend_id is not None:
             out["backend_id"] = self.backend_id
+        if self.adopted:
+            out["adopted"] = True
         return out
 
 

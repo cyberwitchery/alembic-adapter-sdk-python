@@ -43,7 +43,10 @@ the typed model mirrors alembic's ir:
 - **`ExternalObject`** is what `read` returns: `type_name`, `key`, `attrs`, and
   an optional `backend_id`.
 - **`AppliedOp`** records one applied operation in an `ApplyReport`: `uid`,
-  `type_name`, and an optional `backend_id`.
+  `type_name`, an optional `backend_id`, and `adopted`, set when a create bound
+  an existing object with the same key instead of creating one. the host
+  refuses that under a `--no-adopt` plan, and needs alembic 0.14 or later to
+  read it.
 - **`Capabilities`** is what `capabilities` returns: a `role` of `"adapter"`,
   `"emitter"`, or `"observer"`.
 - **`State`** holds the engine's `uid -> backend_id` mappings.
