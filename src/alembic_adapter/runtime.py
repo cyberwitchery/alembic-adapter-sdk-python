@@ -66,22 +66,31 @@ class Adapter:
         raise NotImplementedError("adapter does not implement write")
 
     def ensure_schema(self, schema: Schema) -> ProvisionReport:
-        """Provision backend schema before apply. Defaults to a no-op."""
+        """Provision backend schema before :meth:`write`. Defaults to a no-op.
+
+        Alembic 0.14 calls this on every ``apply``, 0.15 and later only on
+        ``apply --provision``. Override :meth:`preview_schema` along with it.
+        """
         return ProvisionReport()
 
     def preview_schema(self, schema: Schema) -> ProvisionReport | None:
         """Preview what :meth:`ensure_schema` would provision, writing nothing.
 
         Called by the host at plan time so the plan can show pending schema
-        changes before apply. Return a :class:`ProvisionReport` describing what
-        ``ensure_schema`` would create, update or delete. The default is an
-        empty report, which matches the default ``ensure_schema``.
+        changes, and again on apply. Return a :class:`ProvisionReport`
+        describing what ``ensure_schema`` would create, update or delete. The
+        default is an empty report, which matches the default ``ensure_schema``.
+
+        From alembic 0.15 on, an ``apply`` without ``--provision`` refuses when
+        the report lists anything, and writes without calling ``ensure_schema``
+        when it is empty.
 
         The report's ``deleted_object_types``/``deleted_object_fields`` feed
         the host's destructive-provisioning gate, so list any schema
         ``ensure_schema`` would drop. ``None`` says the adapter cannot preview:
         the host then cannot run that gate and refuses every apply unless
-        ``--allow-delete`` is passed.
+        ``--allow-delete`` is passed, from alembic 0.15 on together with
+        ``--provision``.
         """
         return ProvisionReport()
 

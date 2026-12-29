@@ -82,10 +82,15 @@ the payload into typed objects and serializes your results back:
 | `preview_schema` | `schema`                          | `ProvisionReport` or `None`   |
 | `capabilities`   | nothing                           | `Capabilities`                |
 
-`preview_schema` is called at plan time to show what `ensure_schema` would
-provision without writing. the default is an empty report, matching the default
-`ensure_schema`. `None` says the adapter cannot preview, and the host then
-refuses every apply unless `--allow-delete` is passed.
+`ensure_schema` is called before `write`: on every `apply` in alembic 0.14, only
+on `apply --provision` from 0.15 on.
+
+`preview_schema` is called at plan time, and again on apply, to show what
+`ensure_schema` would provision without writing; from 0.15 on, a plain `apply`
+refuses when the preview lists anything. the default is an empty report,
+matching the default `ensure_schema`, so override both or neither. `None` says
+the adapter cannot preview, and the host then refuses every apply unless
+`--allow-delete` is passed, from 0.15 on together with `--provision`.
 
 `capabilities` reports the adapter's role: `adapter` (read+write, the default),
 `emitter` (write-only), or `observer` (read-only), so the host can reject
