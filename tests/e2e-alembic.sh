@@ -76,6 +76,10 @@ EOF
 cd "$WORK"
 fail=0
 B=(--backend external --backend-config backend.yaml)
+# from alembic 0.15 on only `apply --provision` provisions; 0.14 does it on every
+# apply and rejects the flag.
+P=("${B[@]}")
+case "$("$ALEMBIC" apply --help)" in *--provision*) P+=(--provision) ;; esac
 
 ops_count() { "$PYTHON" -c "import json,sys; print(len(json.load(open(sys.argv[1])).get('ops',[])))" "$1"; }
 # query the adapter's json store: `store '<python expression over s>'`
@@ -92,7 +96,8 @@ expect "initial plan has 2 creates" "$(ops_count p1.json)" "2"
 expect "plan reports the previewed schema" \
   "$(grep -c '^schema preview: 2 object types would be created$' p1.txt)" "1"
 
-"$ALEMBIC" apply -p p1.json "${B[@]}" >/dev/null
+# the applies after this one are plain: the preview has nothing left to list.
+"$ALEMBIC" apply -p p1.json "${P[@]}" >/dev/null
 expect "apply wrote both objects to the store" "$(store 'len(s["objects"])')" "2"
 expect "apply provisioned both types" "$(store 'len(s["types"])')" "2"
 
