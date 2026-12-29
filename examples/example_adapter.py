@@ -75,8 +75,9 @@ class ExampleAdapter(Adapter):
         return report
 
     # optional: provision backend schema (custom fields, types, ...) before
-    # apply. the base class default returns an empty ProvisionReport; override
-    # ensure_schema if your backend needs setting up first.
+    # write. the base class defaults return an empty ProvisionReport; if your
+    # backend needs setting up first, override ensure_schema, and preview_schema
+    # with it, which tells the host what is still missing.
 
     # optional: report the adapter's role. the base class default reports the
     # full read+write "adapter" role; an emit-only adapter returns

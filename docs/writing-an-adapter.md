@@ -66,17 +66,26 @@ record a `backend_id` on each `AppliedOp` so the engine can persist the
 `uid -> backend_id` mapping in its state store; that keeps identities stable
 across renames.
 
-`ensure_schema` provisions backend schema (custom fields, types) before apply.
+`ensure_schema` provisions backend schema (custom fields, types) before `write`.
 it defaults to a no-op; override it and return a `ProvisionReport` if your
-backend needs setting up first.
+backend needs setting up first. alembic 0.14 calls it on every `apply` and on
+`plan --provision`, 0.15 and later only on `apply --provision`.
 
-`preview_schema` is called at plan time to show what `ensure_schema` would
-provision, writing nothing. it defaults to an empty report, matching the
-default `ensure_schema`; if you implement `ensure_schema`, implement this too
-and return the report it would produce. returning `None` says the adapter
-cannot preview, and the host then refuses every apply unless `--allow-delete`
-is passed. the report's `deleted_object_types`/`deleted_object_fields` feed the
-host's destructive-provisioning gate, so list any schema you would drop.
+`preview_schema` is called at plan time, and again on apply, to show what
+`ensure_schema` would provision, writing nothing. it defaults to an empty
+report, matching the default `ensure_schema`; if you implement `ensure_schema`,
+implement this too and return the report it would produce. from alembic 0.15 on
+that report decides what a plain `apply` does: when it lists anything, the apply
+refuses and names the changes, and when it is empty, the apply writes without
+calling `ensure_schema`. so if you keep the default preview, `write` runs
+against a backend that was never set up, and neither `plan` nor `apply` says so.
+list only what the backend still lacks: an adapter that lists its types every
+time needs `--provision` on every apply.
+
+returning `None` says the adapter cannot preview, and the host then refuses
+every apply unless `--allow-delete` is passed, from 0.15 on together with
+`--provision`. the report's `deleted_object_types`/`deleted_object_fields` feed
+the host's destructive-provisioning gate, so list any schema you would drop.
 
 `capabilities` reports which side of the contract the adapter implements. the
 default is the full read+write `adapter` role; an emit-only adapter overrides it
